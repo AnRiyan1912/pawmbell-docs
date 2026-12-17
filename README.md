@@ -1,0 +1,108 @@
+# Pawmble Mobile Integration Guide
+
+Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing.
+
+## Services
+
+| Service | Port | Docs | Role |
+|---------|------|------|------|
+| **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) | Auth JWT, seller, partnership, media upload (Drive), matching & **chat WebSocket** |
+| **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
+| **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed posts |
+
+## Architecture
+
+```
+Mobile ──Bearer JWT──► Social (:8080)          auth / seller / upload / chat REST
+Mobile ──WS+token────► Social (:8080)/ws/chat  realtime messages
+Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, checkout
+Mobile ──Bearer JWT──► Community (:8083)       communities, posts
+Commerce ──internal──► Gateway (:8082)         create QRIS
+Community ──internal─► Social                  introspect (+ is_partnership)
+PG webhook ──────────► Gateway                 midtrans/doku callback
+Gateway ──internal──► Commerce                 mark-paid (amount match)
+```
+
+Mobile **tidak** memanggil gateway secara langsung. Flow bayar lewat response `POST /orders/checkout` di commerce.
+
+## Auth (semua service mobile)
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Token sama dari social login. Commerce & community validasi lewat introspect internal ke social.
+
+Error umum: `401 invalid or expired access token`.
+
+## Suggested mobile flows
+
+### Nearby
+
+1. Login → JWT  
+2. `GET /places/nearby?lat&lng` (commerce)  
+3. Detail / favorite / review  
+4. Submit place → tunggu approve  
+
+### Become seller + sell
+
+1. `POST /sellers` (social) → tunggu `approved`  
+2. `POST /products` + variants (commerce)  
+3. Update stock / kelola `GET /orders/seller`  
+
+### Buy with QRIS
+
+1. Browse products → cart (satu seller)  
+2. `POST /orders/checkout` + `idempotency_key`  
+3. Tampilkan QR dari `payment.qr_image_url`  
+4. Poll `GET /orders/:id` sampai `paid` / `cancelled`  
+
+### Communities
+
+1. `GET /communities/home` / discover / join  
+2. Partnership → `POST /communities`  
+3. Feed + post (upload media dulu ke social `/uploads` jika perlu)  
+
+### Chat (local-first)
+
+1. Simpan pesan di **local storage**  
+2. Live: WebSocket social `/api/v1/ws/chat`  
+3. Reinstall / clear cache: `GET /matches/:id/messages?after_id=<max_local_id>`  
+
+## Error patterns
+
+| HTTP | Typical meaning |
+|------|-----------------|
+| 400 | validation, total mismatch, multi-seller cart |
+| 401 | token invalid/expired → re-login |
+| 403 | bukan owner / bukan admin / set paid dilarang / seller belum approved / partnership required |
+| 404 | resource not found |
+| 409 | conflict (stock, seller already applied, status race) |
+| 503 | cart/redis/checkout sementara down |
+
+## Health checks
+
+| Service | Liveness | Readiness |
+|---------|----------|-----------|
+| Social | `GET :8080/healthz` | `GET :8080/healthz/readiness` |
+| Commerce | `GET :8081/healthz` | `GET :8081/healthz/readiness` |
+| Gateway | `GET :8082/healthz` | `GET :8082/healthz/readiness` |
+| Community | `GET :8083/healthz` | — |
+
+## Ops env (bukan mobile)
+
+Samakan token antar service — lihat masing-masing service README + `.env.example`.
+
+| Variable | Social | Commerce | Gateway | Community |
+|----------|--------|----------|---------|-----------|
+| `INTERNAL_SERVICE_TOKEN` | introspect / seller / partnership | call social | — | call social |
+| `GATEWAY_SERVICE_TOKEN` / `COMMERCE_SERVICE_TOKEN` | — | call gateway + receive mark-paid | mark-paid ke commerce | — |
+
+## Changelog scope
+
+- Seller apply/status + partnership flag (social)  
+- Media upload Google Drive + chat WebSocket + delta sync  
+- Paw Nearby / Market / cart / checkout 1-seller / hold 30 menit  
+- QRIS Midtrans & DOKU + mark-paid amount-safe  
+- Paw Communities MVP (group chat fase 2)  

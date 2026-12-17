@@ -1,0 +1,180 @@
+# Social (`backend-app`) — `:8080`
+
+Auth JWT, seller, partnership, media upload (Google Drive), matching & chat realtime.
+
+Base URL: `http://HOST:8080`  
+Prefix API: `/api/v1`
+
+---
+
+## Auth
+
+Mobile login/signup di social. Access token dipakai juga ke commerce & community.
+
+```http
+Authorization: Bearer <access_token>
+```
+
+---
+
+## Seller
+
+Seller register tetap di social DB. Produk market hanya bisa dibuat jika seller **approved**.
+
+### Apply
+
+`POST /api/v1/sellers` · Auth: Bearer
+
+```json
+{
+  "shop_name": "Paw Shop Menteng",
+  "address": "Jl. Contoh 1, Jakarta",
+  "phone": "081234567890"
+}
+```
+
+**201**
+
+```json
+{
+  "status": 201,
+  "seller": {
+    "id": 1,
+    "user_id": 42,
+    "shop_name": "Paw Shop Menteng",
+    "address": "...",
+    "phone": "...",
+    "status": "pending"
+  }
+}
+```
+
+Status: `pending` | `approved` | `rejected`  
+**409** jika sudah pernah apply.
+
+### Status saya
+
+`GET /api/v1/sellers/me` → `{ "seller": { ..., "status": "approved" } }`
+
+### Admin approve (internal)
+
+`POST /api/v1/internal/sellers/:userId/decision`  
+Header: `X-Internal-Token`
+
+```json
+{ "status": "approved" }
+```
+
+---
+
+## Partnership
+
+Dipakai community: hanya user partnership yang boleh create community.
+
+```http
+POST /api/v1/internal/users/:userId/partnership
+X-Internal-Token: ...
+```
+
+```json
+{ "is_partnership": true }
+```
+
+`GET /api/v1/internal/users/:userId/partnership` · introspect juga mengembalikan `is_partnership`.
+
+---
+
+## Media upload (Google Drive)
+
+```http
+POST /api/v1/uploads
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+file: <JPEG/PNG/WEBP atau MP4/WEBM/MOV, max 50MB>
+```
+
+```json
+{ "status": 201, "url": "https://drive.google.com/uc?export=view&id=<fileId>" }
+```
+
+Pakai URL ini di community (`cover_url`, post media) / commerce (`photo_url`).  
+Profile/pet/feed/chat tetap bisa multipart langsung ke endpoint masing-masing (juga ke Drive jika `GOOGLE_DRIVE_*` di-set).
+
+Env ops:
+
+```env
+GOOGLE_DRIVE_CREDENTIALS_FILE=./google-drive-service-account.json
+GOOGLE_DRIVE_FOLDER_ID=...
+UPLOAD_DIR=./uploads   # fallback lokal jika Drive kosong
+```
+
+---
+
+## Chat realtime (WebSocket) + local storage
+
+### Connect
+
+```
+ws://HOST:8080/api/v1/ws/chat?access_token=<access_jwt>
+```
+
+On connect: `{ "type": "hello", "user_id": N }`  
+Keepalive: client `{"type":"ping"}` → server `{"type":"pong"}`.
+
+### Client → server
+
+| type | fields | effect |
+|------|--------|--------|
+| `send_text` | `match_id`, `body`, optional `client_msg_id` | Persist + broadcast `message` |
+| `mark_read` | `match_id` | Mark peer read + broadcast `read` |
+| `ping` | — | `pong` |
+
+### Server → client
+
+| type | meaning |
+|------|---------|
+| `message` | Pesan baru (`match_id`, `message`, optional `client_msg_id`) |
+| `read` | `reader_user_id`, `read_at` |
+| `error` | `code` + `message_text` |
+| `hello` / `pong` | Session / keepalive |
+
+Foto chat: REST `POST /api/v1/matches/:id/messages/image` (tetap di-broadcast ke WS).
+
+### REST chat (tetap ada)
+
+| Method | Path | Notes |
+|--------|------|--------|
+| GET | `/matches/:id/messages` | History / delta sync (`after_id`, `limit`) |
+| POST | `/matches/:id/messages` | Kirim teks (juga fan-out WS) |
+| POST | `/matches/:id/messages/image` | Multipart `image`, max 1 MB |
+| POST | `/matches/:id/read` | Mark read |
+| GET | `/pets/:id/conversations` | List PawTalk |
+| GET | `/conversations/unread` | Badge unread |
+| POST | `/conversations/delete` | Soft-delete chat per pet |
+
+### Mobile local-first
+
+1. Persist setiap event `message` (dan response REST) ke local DB by `id`.  
+2. Buka chat dari lokal dulu — jangan full fetch tiap kali.  
+3. Reinstall / clear cache:  
+   `GET /api/v1/matches/:id/messages?after_id=<max_local_id>&limit=200`  
+   (tanpa `after_id` = full backfill).  
+4. Lalu sambung WebSocket untuk live updates.
+
+---
+
+## Health
+
+- `GET /healthz`
+- `GET /healthz/readiness`
+
+---
+
+## Quick map
+
+- `POST /api/v1/sellers` · `GET /api/v1/sellers/me`
+- `POST /api/v1/uploads`
+- `GET /api/v1/ws/chat` (WebSocket)
+- `GET|POST /api/v1/matches/:id/messages`
+- Internal: introspect, partnership, seller decision
