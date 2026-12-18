@@ -51,7 +51,7 @@ X-Internal-Token: ...
 {
   "name": "Golden Retriever Lovers",
   "description": "...",
-  "cover_url": "https://drive.google.com/uc?export=view&id=...",
+  "cover_url": "https://cdn.example.com/uploads/<uuid>.jpg",
   "avatar_url": "https://...",
   "pet_type": "dogs",
   "interests": ["Pet Care", "Pet Training"],

@@ -102,7 +102,7 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 ## Changelog scope
 
 - Seller apply/status + partnership flag (social)  
-- Media upload Google Drive + chat WebSocket + delta sync  
+- Media upload Cloudflare R2 + chat WebSocket + delta sync  
 - Paw Nearby / Market / cart / checkout 1-seller / hold 30 menit  
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
 - Paw Communities MVP (group chat fase 2)  

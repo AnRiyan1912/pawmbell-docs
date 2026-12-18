@@ -1,6 +1,6 @@
 # Social (`backend-app`) — `:8080`
 
-Auth JWT, seller, partnership, media upload (Google Drive), matching & chat realtime.
+Auth JWT, seller, partnership, media upload (Cloudflare R2), matching & chat realtime.
 
 Base URL: `http://HOST:8080`  
 Prefix API: `/api/v1`
@@ -84,7 +84,7 @@ X-Internal-Token: ...
 
 ---
 
-## Media upload (Google Drive)
+## Media upload (Cloudflare R2)
 
 ```http
 POST /api/v1/uploads
@@ -95,18 +95,20 @@ file: <JPEG/PNG/WEBP atau MP4/WEBM/MOV, max 50MB>
 ```
 
 ```json
-{ "status": 201, "url": "https://drive.google.com/uc?export=view&id=<fileId>" }
+{ "status": 201, "url": "https://cdn.example.com/uploads/<uuid>.jpg" }
 ```
 
 Pakai URL ini di community (`cover_url`, post media) / commerce (`photo_url`).  
-Profile/pet/feed/chat tetap bisa multipart langsung ke endpoint masing-masing (juga ke Drive jika `GOOGLE_DRIVE_*` di-set).
+Profile/pet/feed/chat tetap bisa multipart langsung ke endpoint masing-masing (semua file ke R2).
 
 Env ops:
 
 ```env
-GOOGLE_DRIVE_CREDENTIALS_FILE=./google-drive-service-account.json
-GOOGLE_DRIVE_FOLDER_ID=...
-UPLOAD_DIR=./uploads   # fallback lokal jika Drive kosong
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
+R2_PUBLIC_BASE_URL=https://cdn.example.com
 ```
 
 ---
