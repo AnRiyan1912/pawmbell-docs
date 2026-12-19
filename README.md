@@ -9,7 +9,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) | Auth JWT, seller, partnership, media upload (Drive), matching & **chat WebSocket** |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
-| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed posts |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed, events, discussion |
 
 ## Architecture
 
@@ -17,7 +17,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 Mobile ──Bearer JWT──► Social (:8080)          auth / seller / upload / chat REST
 Mobile ──WS+token────► Social (:8080)/ws/chat  realtime messages
 Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, checkout
-Mobile ──Bearer JWT──► Community (:8083)       communities, posts
+Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events
 Commerce ──internal──► Gateway (:8082)         create QRIS
 Community ──internal─► Social                  introspect (+ is_partnership)
 PG webhook ──────────► Gateway                 midtrans/doku callback
@@ -62,7 +62,10 @@ Error umum: `401 invalid or expired access token`.
 
 1. `GET /communities/home` / discover / join  
 2. Partnership → `POST /communities`  
-3. Feed + post (upload media dulu ke social `/uploads` jika perlu)  
+3. Composer `POST /posts` + `community_id`  
+4. Events `GET /communities/events` + RSVP  
+5. Open Discussion `GET /posts/:id/discussion`  
+6. Feed + post (upload media dulu ke social `/uploads` jika perlu)  
 
 ### Chat (local-first)
 
