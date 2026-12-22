@@ -67,7 +67,7 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
 | Home | `GET /communities/home` · `/mine` · `/discover` · `/search` |
 | Community | `POST/GET/PATCH/DELETE /communities` · `/join` · `/leave` |
 | Members | `GET .../members` · `PATCH` role · `DELETE` kick · `POST .../approve` |
-| Invites | `POST/GET .../invites` · `GET /communities/invites` · accept/decline |
+| Invites | `GET /communities/invite-candidates` · `POST/GET .../invites` · `GET /communities/invites` · accept/decline |
 | Posts | `POST /posts` · `GET/PATCH/DELETE /posts/:id` · like/bookmark/comments/discussion/pin |
 | Events | `GET /communities/events` · `.../:id/events` · `GET/PATCH/DELETE /events/:id` · rsvp · rsvps |
 | PawTalk | `.../pawtalk/groups` · `/pawtalk/groups/:id` · messages · attachments · `WS /ws/pawtalk` |
@@ -183,20 +183,45 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
 `section=all` mengisi `popular`, `recommended`, `nearby`, `new`, `trending`.  
 Recommended memakai `pet_type` komunitas user jika user hanya punya satu jenis.
 
+Tiap community di list punya penanda membership caller:
+
+| Field | Artinya |
+|-------|---------|
+| `joined` | `true` jika sudah member **active** (tampilkan Joined / hide tombol Join) |
+| `membership_status` | `active` · `pending` (private, menunggu approve) · kosong = belum gabung |
+| `membership_role` | `owner` · `admin` · `moderator` · `member` jika sudah gabung |
+
 ```json
 {
   "code": "200",
   "status": "SUCCESS",
   "message": "Success",
   "data": {
-    "popular": [],
+    "popular": [
+      {
+        "id": 1,
+        "name": "Golden Retriever Club",
+        "member_count": 24,
+        "joined": true,
+        "membership_status": "active",
+        "membership_role": "member"
+      },
+      {
+        "id": 2,
+        "name": "Cat Cafe",
+        "member_count": 8,
+        "joined": false
+      }
+    ],
     "recommended": [],
-    "nearby": [{ "community": {}, "distance_km": 1.2 }],
+    "nearby": [{ "community": { "id": 3, "joined": false }, "distance_km": 1.2 }],
     "new": [],
     "trending": ["cats", "goldenretriever"]
   }
 }
 ```
+
+Search `GET /communities/search` memakai field yang sama di `data.communities`.
 
 ### Search
 
@@ -231,7 +256,8 @@ Recommended memakai `pet_type` komunitas user jika user hanya punya satu jenis.
 | GET | `/api/v1/communities/:id/members?role=admin&q=12` | `{ "members": [{ ..., "online": true, "user": { "user_id", "full_name", "profile_picture_url", "latitude", "longitude" } }] }` |
 | DELETE | `/api/v1/communities/:id/members/:userId` | Staff; 200 `data: {}` |
 | POST | `/api/v1/communities/:id/members/:userId/approve` | `{ "membership" }` |
-| POST | `/api/v1/communities/:id/invites` | `{ "user_ids": [11, 12] }` → 201 `{ "invites" }` |
+| GET | `/api/v1/communities/invite-candidates?q=` | Figma **Invite Members**: suggested + search **matched owners only** |
+| POST | `/api/v1/communities/:id/invites` | `{ "user_ids": [11, 12] }` — hanya user yang sudah **match**; 201 `{ "invites" }` |
 | GET | `/api/v1/communities/:id/invites?status=pending` | Staff; `{ "invites" }` |
 | PATCH | `/api/v1/communities/:id/members/:userId` | Owner/admin; `{ "role": "moderator" }` (`admin` · `moderator` · `member`) |
 | GET | `/api/v1/communities/invites` | Invitee: pending `{ "invites" }` (juga di home `pending_invites`) |
@@ -254,11 +280,36 @@ Recommended memakai `pet_type` komunitas user jika user hanya punya satu jenis.
   "longitude": 106.8,
   "rules": [{ "title": "Be kind", "body": "no spam" }],
   "admin_user_ids": [11],
-  "moderator_user_ids": [12, 13]
+  "moderator_user_ids": [12, 13],
+  "invite_user_ids": [23, 24]
 }
 ```
 
-`name` + `pet_type` wajib. Creator jadi `owner` `active`. Bukan partnership → `403 partnership required`.
+`name` + `pet_type` wajib. Creator jadi `owner` `active`. Bukan partnership → `403 partnership required`.  
+`invite_user_ids` = Figma **Send Invitations** (bisa kosong / Skip). Hanya owner pet yang sudah **match** dengan pet creator; selain itu `400 can only invite matched users`.
+
+### Invite Members (Figma 11)
+
+`GET /api/v1/communities/invite-candidates?q=sarah`
+
+Tanpa `q` = **Suggested Pet Owners**. Dengan `q` filter nama user / nama pet / species. Hasil **bukan publik** — hanya user yang punya pet **matched** (belum unmatch) dengan pet caller.
+
+```json
+{
+  "users": [
+    {
+      "user_id": 23,
+      "full_name": "Sarah Jenkins",
+      "profile_picture_url": "https://cdn.pawmble.id/s.jpg",
+      "latitude": -6.2,
+      "longitude": 106.8,
+      "pet": { "id": 44, "name": "Max", "species": "Golden Retriever", "photo": "https://cdn.pawmble.id/max.jpg" }
+    }
+  ]
+}
+```
+
+Kirim undangan: `POST /communities` `invite_user_ids` (create flow) atau `POST /communities/:id/invites` `{ "user_ids" }` (setelah community ada). User yang tidak match → `400 can only invite matched users`.
 
 Invite accept/decline (invitee):
 
@@ -418,7 +469,7 @@ Response event (list/detail/RSVP) termasuk `community_name`, `going_count`, `my_
 2. Composer → `POST /posts` + `community_id`  
 3. Discover Explore → `GET /communities/discover` lalu join  
 4. Search + trending chips → `GET /communities/search?q=`  
-5. Create Community (partnership) → `POST /communities`  
+5. Create Community (partnership) → `GET /communities/invite-candidates` (match only) lalu `POST /communities` (`invite_user_ids` atau Skip)  
 6. Open / Manage → `GET /communities/:id` (+ members/approve/role jika admin; delete community jika owner)  
 7. Events & Activities → `GET /communities/events` + RSVP + `GET /events/:id/rsvps`  
 8. View Post Detail → `GET /posts/:id` (edit/hapus: `PATCH`/`DELETE /posts/:id`)  
@@ -597,7 +648,7 @@ Envelope (sukses & error): `{ "code": "200", "status": "SUCCESS", "message": "Su
 
 | HTTP | Typical `message` |
 |------|-------------------|
-| 400 | `name is required`, `invalid pet_type`, `body or media required`, `community_id is required`, `invalid rsvp status`, `event is full`, `owner cannot leave`, `body is required`, `media_url is required`, `link_url is required`, `invalid message type`, `invalid kind`, `too many members`, `user is not an active community member` |
+| 400 | `name is required`, `invalid pet_type`, `can only invite matched users`, `body or media required`, `community_id is required`, `invalid rsvp status`, `event is full`, `owner cannot leave`, `body is required`, `media_url is required`, `link_url is required`, `invalid message type`, `invalid kind`, `too many members`, `user is not an active community member` |
 | 401 | `invalid or expired access token` |
 | 403 | `partnership required`, `insufficient permissions`, `not a member`, `membership not active` |
 | 404 | `community not found`, `post not found`, `event not found`, `group not found`, `invite not found`, `member not found` |
