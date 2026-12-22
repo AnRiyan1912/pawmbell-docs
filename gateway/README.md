@@ -4,6 +4,8 @@ QRIS payment via Midtrans / DOKU. **Mobile biasanya tidak hit service ini** — 
 
 Base URL: `http://HOST:8082`
 
+Envelope REST: `{ "code": "200", "status": "SUCCESS", "message": "...", "data": {} }`. Tanpa payload → `data` `{}`.
+
 ---
 
 ## Providers

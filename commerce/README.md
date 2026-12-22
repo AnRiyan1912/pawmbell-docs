@@ -6,6 +6,8 @@ Base URL: `http://HOST:8081`
 Prefix API: `/api/v1`  
 Auth: `Authorization: Bearer <access_token>` (introspect ke social)
 
+Envelope REST: `{ "code": "200", "status": "SUCCESS", "message": "...", "data": {} }`. Tanpa payload → `data` `{}`.
+
 ---
 
 ## 1. Paw Nearby — Places

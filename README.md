@@ -9,15 +9,16 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) | Auth JWT, seller, partnership, media upload (Drive), matching & **chat WebSocket** |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
-| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed, events, discussion |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed, events, discussion, **PawTalk group chat** |
 
 ## Architecture
 
 ```
 Mobile ──Bearer JWT──► Social (:8080)          auth / seller / upload / chat REST
-Mobile ──WS+token────► Social (:8080)/ws/chat  realtime messages
+Mobile ──WS+token────► Social (:8080)/ws/chat  realtime 1-1 match chat
 Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, checkout
-Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events
+Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events, groups
+Mobile ──WS+token────► Community (:8083)/ws/pawtalk  group chat realtime
 Commerce ──internal──► Gateway (:8082)         create QRIS
 Community ──internal─► Social                  introspect (+ is_partnership)
 PG webhook ──────────► Gateway                 midtrans/doku callback
@@ -25,6 +26,29 @@ Gateway ──internal──► Commerce                 mark-paid (amount match
 ```
 
 Mobile **tidak** memanggil gateway secara langsung. Flow bayar lewat response `POST /orders/checkout` di commerce.
+
+## Response envelope (semua REST)
+
+Semua HTTP JSON (social, commerce, community, gateway) memakai kontrak yang sama. HTTP status code tetap di header; `code` adalah string-nya.
+
+```json
+{
+  "code": "200",
+  "status": "SUCCESS",
+  "message": "Success",
+  "data": {}
+}
+```
+
+| Field | Isi |
+|-------|-----|
+| `code` | `"200"` · `"201"` · `"400"` · `"401"` · `"403"` · `"404"` · `"500"` · … |
+| `status` | `SUCCESS` (2xx) atau `ERROR` (4xx/5xx) |
+| `message` | teks manusia; error memakai pesan yang sama seperti sebelumnya |
+| `data` | payload. Kalau tidak ada isi → `{}` |
+
+Contoh sukses list: `data` berisi object lama minus `status` HTTP, misalnya `{ "posts": [ ... ] }`.  
+Contoh error: `{ "code": "401", "status": "ERROR", "message": "invalid or expired access token", "data": {} }`.
 
 ## Auth (semua service mobile)
 
@@ -66,12 +90,15 @@ Error umum: `401 invalid or expired access token`.
 4. Events `GET /communities/events` + RSVP  
 5. Open Discussion `GET /posts/:id/discussion`  
 6. Feed + post (upload media dulu ke social `/uploads` jika perlu)  
+7. Invite → `POST /communities/:id/invites` / accept-decline  
+8. PawTalk group → `POST /communities/:id/pawtalk/groups` + WS `/api/v1/ws/pawtalk`  
 
 ### Chat (local-first)
 
 1. Simpan pesan di **local storage**  
-2. Live: WebSocket social `/api/v1/ws/chat`  
-3. Reinstall / clear cache: `GET /matches/:id/messages?after_id=<max_local_id>`  
+2. Live 1-1: WebSocket social `/api/v1/ws/chat`  
+3. Live group (PawTalk komunitas): WebSocket community `/api/v1/ws/pawtalk`  
+4. Reinstall / clear cache: `GET /matches/:id/messages?after_id=` atau `GET /pawtalk/groups/:id/messages?after_id=`  
 
 ## Error patterns
 
@@ -91,7 +118,7 @@ Error umum: `401 invalid or expired access token`.
 | Social | `GET :8080/healthz` | `GET :8080/healthz/readiness` |
 | Commerce | `GET :8081/healthz` | `GET :8081/healthz/readiness` |
 | Gateway | `GET :8082/healthz` | `GET :8082/healthz/readiness` |
-| Community | `GET :8083/healthz` | — |
+| Community | `GET :8083/healthz` | `GET :8083/healthz/readiness` |
 
 ## Ops env (bukan mobile)
 
@@ -108,4 +135,4 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - Media upload Cloudflare R2 + chat WebSocket + delta sync  
 - Paw Nearby / Market / cart / checkout 1-seller / hold 30 menit  
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
-- Paw Communities MVP (group chat fase 2)  
+- Paw Communities MVP + PawTalk group chat (REST + WebSocket)  

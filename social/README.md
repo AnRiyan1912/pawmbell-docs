@@ -5,6 +5,8 @@ Auth JWT, seller, partnership, media upload (Cloudflare R2), matching & chat rea
 Base URL: `http://HOST:8080`  
 Prefix API: `/api/v1`
 
+Envelope REST: `{ "code": "200", "status": "SUCCESS", "message": "...", "data": {} }`. Tanpa payload → `data` `{}`. Error: `status` = `ERROR`.
+
 ---
 
 ## Auth
@@ -112,6 +114,8 @@ R2_PUBLIC_BASE_URL=https://cdn.example.com
 ```
 
 ---
+
+Group chat komunitas (PawTalk New Group / Group Info / Media-Links-Docs) ada di community: [community/README.md](../community/README.md) §6, WebSocket `ws://HOST:8083/api/v1/ws/pawtalk`. Endpoint di bawah ini **hanya** 1-1 match.
 
 ## Chat realtime (WebSocket) + local storage
 
