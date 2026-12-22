@@ -1,6 +1,8 @@
 # Social (`backend-app`) — `:8080`
 
-Auth JWT, seller, partnership, media upload (Cloudflare R2), matching & chat realtime.
+Auth JWT, seller, partnership, media upload (Cloudflare R2), matching, **pet feed**, & chat realtime.
+
+Feed (foto/video, comment + gambar/video, recommend): [feed.md](./feed.md).
 
 Base URL: `http://HOST:8080`  
 Prefix API: `/api/v1`
@@ -181,6 +183,7 @@ Foto chat: REST `POST /api/v1/matches/:id/messages/image` (tetap di-broadcast ke
 
 - `POST /api/v1/sellers` · `GET /api/v1/sellers/me`
 - `POST /api/v1/uploads`
+- Pet feed: [feed.md](./feed.md) — `GET/POST /pets/:id/feed`, comments (foto/video), recommend
 - `GET /api/v1/ws/chat` (WebSocket)
 - `GET|POST /api/v1/matches/:id/messages`
 - Internal: introspect, partnership, seller decision

@@ -6,7 +6,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 
 | Service | Port | Docs | Role |
 |---------|------|------|------|
-| **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) | Auth JWT, seller, partnership, media upload (Drive), matching & **chat WebSocket** |
+| **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) · [social/feed.md](./social/feed.md) | Auth JWT, seller, partnership, media, matching, **pet feed**, chat WebSocket |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
 | **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) | Communities, members, feed, events, discussion, **PawTalk group chat** |
@@ -93,6 +93,14 @@ Error umum: `401 invalid or expired access token`.
 7. Invite → `POST /communities/:id/invites` / accept-decline  
 8. PawTalk group → `POST /communities/:id/pawtalk/groups` + WS `/api/v1/ws/pawtalk`  
 
+### Social pet feed
+
+1. Timeline `GET /pets/:id/feed`  
+2. Post foto/video multipart `POST /pets/:id/feed`  
+3. Comment (teks/gambar/video) `POST /pets/:id/feed/:postId/comments`  
+4. Recommend ke match `POST /pets/:id/feed/:postId/recommend`  
+Detail: [social/feed.md](./social/feed.md).
+
 ### Chat (local-first)
 
 1. Simpan pesan di **local storage**  
@@ -136,3 +144,4 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - Paw Nearby / Market / cart / checkout 1-seller / hold 30 menit  
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
 - Paw Communities MVP + PawTalk group chat (REST + WebSocket)  
+- Social pet feed: video post, comment + gambar/video/reply, recommend ke match  ([social/feed.md](./social/feed.md))  
