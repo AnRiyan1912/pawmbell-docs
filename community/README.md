@@ -31,6 +31,8 @@ Setiap request yang lolos auth menandai user **online** (±5 menit). Tidak ada e
 
 PawTalk group chat: REST history + WebSocket `/api/v1/ws/pawtalk` (bukan 1-1 match di social).
 
+Join private + approval staff + inbox notifikasi: [join-requests.md](./join-requests.md).
+
 Media: upload dulu ke social `POST /api/v1/uploads`, lalu kirim URL (`cover_url`, `avatar_url`, `media[].url`).
 
 ---
@@ -41,11 +43,11 @@ Media: upload dulu ke social `POST /api/v1/uploads`, lalu kirim URL (`cover_url`
 |------|--------|
 | `POST /communities` | **Partnership only** (`is_partnership=true` di social) |
 | Join public | Langsung `active` |
-| Join private | `pending` sampai approve owner/admin/mod |
+| Join private | `pending` sampai approve owner/admin/mod — detail [join-requests.md](./join-requests.md) |
 | Post, comment, discussion, RSVP | Member `active` |
-| Pin post, create/update/delete event, invite, remove member | Owner / admin / moderator |
+| Pin post, create/update/delete event, invite, remove member, approve/reject join | Owner / admin / moderator |
 | Edit / hapus post | Author atau owner / admin / moderator |
-| `PATCH /communities/:id`, approve pending, `PATCH` role member | Owner / admin |
+| `PATCH /communities/:id`, `PATCH` role member | Owner / admin |
 | `DELETE /communities/:id` | Owner |
 | Leave | Bukan owner |
 | New Group / kirim pesan PawTalk | Member komunitas `active` |
@@ -66,7 +68,9 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
 |------|------|
 | Home | `GET /communities/home` · `/mine` · `/discover` · `/search` |
 | Community | `POST/GET/PATCH/DELETE /communities` · `/join` · `/leave` |
-| Members | `GET .../members` · `PATCH` role · `DELETE` kick · `POST .../approve` |
+| Members | `GET .../members` · `PATCH` role · `DELETE` kick · `POST .../approve` · `POST .../reject` |
+| Join requests | `GET /communities/join-requests` · `GET .../:id/join-requests` · [join-requests.md](./join-requests.md) |
+| Notifications | `GET /communities/notifications` · `POST /communities/notifications/read` |
 | Invites | `GET /communities/invite-candidates` · `POST/GET .../invites` · `GET /communities/invites` · accept/decline |
 | Posts | `POST /posts` · `GET/PATCH/DELETE /posts/:id` · like/bookmark/comments/discussion/pin |
 | Events | `GET /communities/events` · `.../:id/events` · `GET/PATCH/DELETE /events/:id` · rsvp · rsvps |
@@ -143,6 +147,9 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
         "creator": { "user_id": 7, "full_name": "Ayu", "profile_picture_url": "https://...", "latitude": -6.2, "longitude": 106.8 }
       }
     ],
+    "pending_joins": [],
+    "pending_join_requests": [],
+    "unread_notification_count": 0,
     "pending_invites": [
       {
         "id": 15,
@@ -251,11 +258,16 @@ Search `GET /communities/search` memakai field yang sama di `data.communities`.
 | GET | `/api/v1/communities/:id` | `{ "data": { community, owner, membership_role, membership_status, pending_count, online_count, online } }` |
 | PATCH | `/api/v1/communities/:id` | Owner/admin; field opsional |
 | DELETE | `/api/v1/communities/:id` | Owner; soft delete |
-| POST | `/api/v1/communities/:id/join` | `{ "membership" }` |
-| POST | `/api/v1/communities/:id/leave` | 200 `data: {}`; owner → 400 `owner cannot leave` |
-| GET | `/api/v1/communities/:id/members?role=admin&q=12` | `{ "members": [{ ..., "online": true, "user": { "user_id", "full_name", "profile_picture_url", "latitude", "longitude" } }] }` |
+| POST | `/api/v1/communities/:id/join` | `{ "membership" }`; private → `pending` + notifikasi staff |
+| POST | `/api/v1/communities/:id/leave` | 200 `data: {}`; owner → 400 `owner cannot leave`; pending = batal request |
+| GET | `/api/v1/communities/:id/members?role=admin&q=12` | Default `status=active`. Staff boleh `status=pending`. `{ "members": [{ ..., "online": true, "user": { ... } }] }` |
+| GET | `/api/v1/communities/:id/join-requests` | Staff; `{ "requests" }` — [join-requests.md](./join-requests.md) |
+| GET | `/api/v1/communities/join-requests` | Staff; semua pending di community yang dikelola |
 | DELETE | `/api/v1/communities/:id/members/:userId` | Staff; 200 `data: {}` |
-| POST | `/api/v1/communities/:id/members/:userId/approve` | `{ "membership" }` |
+| POST | `/api/v1/communities/:id/members/:userId/approve` | Staff; `{ "membership" }` |
+| POST | `/api/v1/communities/:id/members/:userId/reject` | Staff; 200 `data: {}` |
+| GET | `/api/v1/communities/notifications` | Inbox `{ "notifications", "unread_count" }` |
+| POST | `/api/v1/communities/notifications/read` | `{ "ids": [1,2] }` atau `{}` = semua |
 | GET | `/api/v1/communities/invite-candidates?q=` | Figma **Invite Members**: suggested + search **matched owners only** |
 | POST | `/api/v1/communities/:id/invites` | `{ "user_ids": [11, 12] }` — hanya user yang sudah **match**; 201 `{ "invites" }` |
 | GET | `/api/v1/communities/:id/invites?status=pending` | Staff; `{ "invites" }` |
@@ -470,7 +482,7 @@ Response event (list/detail/RSVP) termasuk `community_name`, `going_count`, `my_
 3. Discover Explore → `GET /communities/discover` lalu join  
 4. Search + trending chips → `GET /communities/search?q=`  
 5. Create Community (partnership) → `GET /communities/invite-candidates` (match only) lalu `POST /communities` (`invite_user_ids` atau Skip)  
-6. Open / Manage → `GET /communities/:id` (+ members/approve/role jika admin; delete community jika owner)  
+6. Open / Manage → `GET /communities/:id` (+ members/approve/reject/role jika staff; delete community jika owner). Private join: [join-requests.md](./join-requests.md)  
 7. Events & Activities → `GET /communities/events` + RSVP + `GET /events/:id/rsvps`  
 8. View Post Detail → `GET /posts/:id` (edit/hapus: `PATCH`/`DELETE /posts/:id`)  
 9. Open Discussion → `GET /posts/:id/discussion`  
@@ -648,7 +660,7 @@ Envelope (sukses & error): `{ "code": "200", "status": "SUCCESS", "message": "Su
 
 | HTTP | Typical `message` |
 |------|-------------------|
-| 400 | `name is required`, `invalid pet_type`, `can only invite matched users`, `body or media required`, `community_id is required`, `invalid rsvp status`, `event is full`, `owner cannot leave`, `body is required`, `media_url is required`, `link_url is required`, `invalid message type`, `invalid kind`, `too many members`, `user is not an active community member` |
+| 400 | `name is required`, `invalid pet_type`, `can only invite matched users`, `body or media required`, `community_id is required`, `invalid rsvp status`, `event is full`, `owner cannot leave`, `body is required`, `media_url is required`, `link_url is required`, `invalid message type`, `invalid kind`, `too many members`, `user is not an active community member`, `join request not found`, `join request is not pending` |
 | 401 | `invalid or expired access token` |
 | 403 | `partnership required`, `insufficient permissions`, `not a member`, `membership not active` |
 | 404 | `community not found`, `post not found`, `event not found`, `group not found`, `invite not found`, `member not found` |
