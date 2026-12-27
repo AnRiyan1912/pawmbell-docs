@@ -32,7 +32,8 @@ Setiap request yang lolos auth menandai user **online** (±5 menit). Tidak ada e
 PawTalk group chat: REST history + WebSocket `/api/v1/ws/pawtalk` (bukan 1-1 match di social).
 
 Join private + approval staff + inbox notifikasi: [join-requests.md](./join-requests.md).  
-Realtime notifikasi foreground (SSE): [notifications-sse.md](./notifications-sse.md).
+Realtime notifikasi foreground (SSE): [notifications-sse.md](./notifications-sse.md).  
+Push background / app tertutup (FCM): [notifications-fcm.md](./notifications-fcm.md).
 
 Media: upload dulu ke social `POST /api/v1/uploads`, lalu kirim URL (`cover_url`, `avatar_url`, `media[].url`).
 
@@ -71,7 +72,7 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
 | Community | `POST/GET/PATCH/DELETE /communities` · `/join` · `/leave` |
 | Members | `GET .../members` · `PATCH` role · `DELETE` kick · `POST .../approve` · `POST .../reject` |
 | Join requests | `GET /communities/join-requests` · `GET .../:id/join-requests` · [join-requests.md](./join-requests.md) |
-| Notifications | `GET /communities/notifications` · `POST /communities/notifications/read` · `SSE /sse/notifications` · [notifications-sse.md](./notifications-sse.md) |
+| Notifications | `GET /communities/notifications` · `POST /communities/notifications/read` · `SSE /sse/notifications` · FCM background · [notifications-sse.md](./notifications-sse.md) · [notifications-fcm.md](./notifications-fcm.md) |
 | Invites | `GET /communities/invite-candidates` · `POST/GET .../invites` · `GET /communities/invites` · accept/decline |
 | Posts | `POST /posts` · `GET/PATCH/DELETE /posts/:id` · like/bookmark/comments/discussion/pin |
 | Events | `GET /communities/events` · `.../:id/events` · `GET/PATCH/DELETE /events/:id` · rsvp · rsvps |
@@ -270,6 +271,7 @@ Search `GET /communities/search` memakai field yang sama di `data.communities`.
 | GET | `/api/v1/communities/notifications` | Inbox `{ "notifications", "unread_count" }` |
 | POST | `/api/v1/communities/notifications/read` | `{ "ids": [1,2] }` atau `{}` = semua |
 | GET | `/api/v1/sse/notifications` | SSE foreground. Detail: [notifications-sse.md](./notifications-sse.md) |
+| FCM | Social `/devices` + internal push | Background / app tertutup. Detail: [notifications-fcm.md](./notifications-fcm.md) |
 | GET | `/api/v1/communities/invite-candidates?q=` | Figma **Invite Members**: suggested + search **matched owners only** |
 | POST | `/api/v1/communities/:id/invites` | `{ "user_ids": [11, 12] }` — hanya user yang sudah **match**; 201 `{ "invites" }` |
 | GET | `/api/v1/communities/:id/invites?status=pending` | Staff; `{ "invites" }` |

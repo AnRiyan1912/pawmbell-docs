@@ -1,6 +1,6 @@
 # Community notification SSE
 
-Realtime notifikasi community saat app **foreground**. Inbox REST tetap sumber kebenaran. FCM untuk background/app tertutup **belum** dikirim dari community service.
+Realtime notifikasi community saat app **foreground**. Inbox REST tetap sumber kebenaran. Background / app tertutup: FCM [notifications-fcm.md](./notifications-fcm.md).
 
 Kontrak join request + inbox: [join-requests.md](./join-requests.md).  
 Kontrak umum: [README.md](./README.md).
@@ -20,7 +20,7 @@ Tidak ada perubahan skema DB. Event SSE hanya fan-out dari row `community_notifi
 | Kondisi app | Yang dipakai |
 |-------------|--------------|
 | Foreground | SSE ini → toast + update badge |
-| Background / tertutup | Nanti FCM dari backend. Sekarang belum ada push community. |
+| Background / tertutup | FCM [notifications-fcm.md](./notifications-fcm.md) |
 | Buka app / reconnect | `GET /communities/notifications` atau `GET /communities/home` |
 
 FE **tidak** menembak FCM. SSE hanya satu arah: backend → Flutter.

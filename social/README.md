@@ -172,6 +172,22 @@ Foto chat: REST `POST /api/v1/matches/:id/messages/image` (tetap di-broadcast ke
 
 ---
 
+## Push FCM
+
+Social yang mengirim FCM. Community hanya memanggil internal push.
+
+Env:
+
+```env
+FIREBASE_CREDENTIALS_FILE=./firebase-service-account.json
+```
+
+File itu **service account** dari Firebase console, bukan `google-services.json` Flutter. Letakkan di folder `backend-app` (gitignored). Kosong = API tetap jalan, push tidak terkirim.
+
+Token device: `POST /api/v1/devices`. Community background: `POST /api/v1/internal/push` + `X-Internal-Token`. Detail community: [community/notifications-fcm.md](../community/notifications-fcm.md).
+
+---
+
 ## Health
 
 - `GET /healthz`
@@ -186,4 +202,4 @@ Foto chat: REST `POST /api/v1/matches/:id/messages/image` (tetap di-broadcast ke
 - Pet feed: [feed.md](./feed.md) — `GET/POST /pets/:id/feed`, comments (foto/video), recommend
 - `GET /api/v1/ws/chat` (WebSocket)
 - `GET|POST /api/v1/matches/:id/messages`
-- Internal: introspect, partnership, seller decision
+- Internal: introspect, partnership, seller decision, `POST /api/v1/internal/push` (FCM untuk community)

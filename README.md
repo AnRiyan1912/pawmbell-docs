@@ -9,7 +9,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) · [social/feed.md](./social/feed.md) | Auth JWT, seller, partnership, media, matching, **pet feed**, chat WebSocket |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
-| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join request private, SSE notifikasi |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) · [community/notifications-fcm.md](./community/notifications-fcm.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join request private, SSE + FCM notifikasi |
 
 ## Architecture
 
@@ -20,8 +20,9 @@ Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, c
 Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events, groups
 Mobile ──WS+token────► Community (:8083)/ws/pawtalk  group chat realtime
 Mobile ──SSE─────────► Community (:8083)/sse/notifications  notifikasi foreground
+Mobile ◄──FCM──────── Social (:8080)           push background (token di `/devices`)
 Commerce ──internal──► Gateway (:8082)         create QRIS
-Community ──internal─► Social                  introspect (+ is_partnership)
+Community ──internal─► Social                  introspect (+ is_partnership) + FCM push
 PG webhook ──────────► Gateway                 midtrans/doku callback
 Gateway ──internal──► Commerce                 mark-paid (amount match)
 ```
@@ -135,7 +136,8 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 
 | Variable | Social | Commerce | Gateway | Community |
 |----------|--------|----------|---------|-----------|
-| `INTERNAL_SERVICE_TOKEN` | introspect / seller / partnership | call social | — | call social |
+| `INTERNAL_SERVICE_TOKEN` | introspect / seller / partnership / FCM internal push | call social | — | call social |
+| `FIREBASE_CREDENTIALS_FILE` | service account JSON untuk kirim FCM | — | — | — |
 | `GATEWAY_SERVICE_TOKEN` / `COMMERCE_SERVICE_TOKEN` | — | call gateway + receive mark-paid | mark-paid ke commerce | — |
 
 ## Changelog scope
@@ -147,4 +149,5 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - Paw Communities MVP + PawTalk group chat (REST + WebSocket)  
 - Community private join request + staff approve/reject + inbox notifikasi ([community/join-requests.md](./community/join-requests.md))  
 - Community notification SSE foreground ([community/notifications-sse.md](./community/notifications-sse.md))  
+- Community notification FCM background ([community/notifications-fcm.md](./community/notifications-fcm.md))  
 - Social pet feed: video post, comment + gambar/video/reply, recommend ke match  ([social/feed.md](./social/feed.md))  
