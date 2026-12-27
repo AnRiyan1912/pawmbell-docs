@@ -31,7 +31,8 @@ Setiap request yang lolos auth menandai user **online** (±5 menit). Tidak ada e
 
 PawTalk group chat: REST history + WebSocket `/api/v1/ws/pawtalk` (bukan 1-1 match di social).
 
-Join private + approval staff + inbox notifikasi: [join-requests.md](./join-requests.md).
+Join private + approval staff + inbox notifikasi: [join-requests.md](./join-requests.md).  
+Realtime notifikasi foreground (SSE): [notifications-sse.md](./notifications-sse.md).
 
 Media: upload dulu ke social `POST /api/v1/uploads`, lalu kirim URL (`cover_url`, `avatar_url`, `media[].url`).
 
@@ -49,7 +50,7 @@ Media: upload dulu ke social `POST /api/v1/uploads`, lalu kirim URL (`cover_url`
 | Edit / hapus post | Author atau owner / admin / moderator |
 | `PATCH /communities/:id`, `PATCH` role member | Owner / admin |
 | `DELETE /communities/:id` | Owner |
-| Leave | Bukan owner |
+| Leave | Bukan owner; otomatis keluar semua grup PawTalk di community itu |
 | New Group / kirim pesan PawTalk | Member komunitas `active` |
 | Edit Group, add/kick member grup | Owner **grup** |
 | Exit Group | Semua member grup |
@@ -70,7 +71,7 @@ Role grup PawTalk: `owner` (creator / hasil transfer exit) · `member`. Edit / a
 | Community | `POST/GET/PATCH/DELETE /communities` · `/join` · `/leave` |
 | Members | `GET .../members` · `PATCH` role · `DELETE` kick · `POST .../approve` · `POST .../reject` |
 | Join requests | `GET /communities/join-requests` · `GET .../:id/join-requests` · [join-requests.md](./join-requests.md) |
-| Notifications | `GET /communities/notifications` · `POST /communities/notifications/read` |
+| Notifications | `GET /communities/notifications` · `POST /communities/notifications/read` · `SSE /sse/notifications` · [notifications-sse.md](./notifications-sse.md) |
 | Invites | `GET /communities/invite-candidates` · `POST/GET .../invites` · `GET /communities/invites` · accept/decline |
 | Posts | `POST /posts` · `GET/PATCH/DELETE /posts/:id` · like/bookmark/comments/discussion/pin |
 | Events | `GET /communities/events` · `.../:id/events` · `GET/PATCH/DELETE /events/:id` · rsvp · rsvps |
@@ -259,7 +260,7 @@ Search `GET /communities/search` memakai field yang sama di `data.communities`.
 | PATCH | `/api/v1/communities/:id` | Owner/admin; field opsional |
 | DELETE | `/api/v1/communities/:id` | Owner; soft delete |
 | POST | `/api/v1/communities/:id/join` | `{ "membership" }`; private → `pending` + notifikasi staff |
-| POST | `/api/v1/communities/:id/leave` | 200 `data: {}`; owner → 400 `owner cannot leave`; pending = batal request |
+| POST | `/api/v1/communities/:id/leave` | 200 `data: {}`; owner → 400 `owner cannot leave`; pending = batal request; otomatis keluar semua grup PawTalk community itu |
 | GET | `/api/v1/communities/:id/members?role=admin&q=12` | Default `status=active`. Staff boleh `status=pending`. `{ "members": [{ ..., "online": true, "user": { ... } }] }` |
 | GET | `/api/v1/communities/:id/join-requests` | Staff; `{ "requests" }` — [join-requests.md](./join-requests.md) |
 | GET | `/api/v1/communities/join-requests` | Staff; semua pending di community yang dikelola |
@@ -268,6 +269,7 @@ Search `GET /communities/search` memakai field yang sama di `data.communities`.
 | POST | `/api/v1/communities/:id/members/:userId/reject` | Staff; 200 `data: {}` |
 | GET | `/api/v1/communities/notifications` | Inbox `{ "notifications", "unread_count" }` |
 | POST | `/api/v1/communities/notifications/read` | `{ "ids": [1,2] }` atau `{}` = semua |
+| GET | `/api/v1/sse/notifications` | SSE foreground. Detail: [notifications-sse.md](./notifications-sse.md) |
 | GET | `/api/v1/communities/invite-candidates?q=` | Figma **Invite Members**: suggested + search **matched owners only** |
 | POST | `/api/v1/communities/:id/invites` | `{ "user_ids": [11, 12] }` — hanya user yang sudah **match**; 201 `{ "invites" }` |
 | GET | `/api/v1/communities/:id/invites?status=pending` | Staff; `{ "invites" }` |
@@ -508,6 +510,7 @@ Limit: nama grup 80, deskripsi 500, body 4000, anggota 100, history default 50 /
 | GET | `/api/v1/pawtalk/groups/:id` | Group Info |
 | PATCH | `/api/v1/pawtalk/groups/:id` | Edit Group (`name` / `description` / `avatar_url`) — **owner grup** |
 | POST | `/api/v1/pawtalk/groups/:id/leave` | Exit Group |
+| — | leave/kick community | User otomatis keluar semua grup community itu; history tidak bisa dibuka lagi |
 | POST | `/api/v1/pawtalk/groups/:id/members` | Tambah `{ "user_ids" }` — owner |
 | DELETE | `/api/v1/pawtalk/groups/:id/members/:userId` | Kick (bukan owner grup) |
 | GET | `/api/v1/pawtalk/groups/:id/messages` | Group Chat (`after_id`, `before_id`, `limit`) |

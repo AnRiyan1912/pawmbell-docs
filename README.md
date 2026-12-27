@@ -9,7 +9,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) · [social/feed.md](./social/feed.md) | Auth JWT, seller, partnership, media, matching, **pet feed**, chat WebSocket |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
-| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/join-requests.md](./community/join-requests.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join request private |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join request private, SSE notifikasi |
 
 ## Architecture
 
@@ -19,6 +19,7 @@ Mobile ──WS+token────► Social (:8080)/ws/chat  realtime 1-1 match 
 Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, checkout
 Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events, groups
 Mobile ──WS+token────► Community (:8083)/ws/pawtalk  group chat realtime
+Mobile ──SSE─────────► Community (:8083)/sse/notifications  notifikasi foreground
 Commerce ──internal──► Gateway (:8082)         create QRIS
 Community ──internal─► Social                  introspect (+ is_partnership)
 PG webhook ──────────► Gateway                 midtrans/doku callback
@@ -145,4 +146,5 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
 - Paw Communities MVP + PawTalk group chat (REST + WebSocket)  
 - Community private join request + staff approve/reject + inbox notifikasi ([community/join-requests.md](./community/join-requests.md))  
+- Community notification SSE foreground ([community/notifications-sse.md](./community/notifications-sse.md))  
 - Social pet feed: video post, comment + gambar/video/reply, recommend ke match  ([social/feed.md](./social/feed.md))  

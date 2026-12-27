@@ -11,7 +11,7 @@ Kontrak umum community: [README.md](./README.md).
 | Auth | `Authorization: Bearer <access_token>` |
 | Envelope | `{ "code", "status", "message", "data" }` |
 
-Notifikasi disimpan di DB community (`community_notifications`). Mobile cukup **REST + poll/home**. Tidak perlu SSE. Badge: `unread_notification_count` di home, atau `unread_count` di inbox.
+Notifikasi disimpan di DB community (`community_notifications`). Inbox REST tetap sumber kebenaran. Saat app foreground, sambungkan SSE: [notifications-sse.md](./notifications-sse.md). Badge: `unread_notification_count` di home, atau `unread_count` di inbox.
 
 ---
 
@@ -260,7 +260,7 @@ Tipe:
 | `join_approved` | Pemohon | Staff approve | Staff yang approve |
 | `join_rejected` | Pemohon | Staff reject | Staff yang reject |
 
-Tidak ada SSE / WebSocket khusus notifikasi. Poll home atau inbox saat buka app / pull-to-refresh.
+Foreground: SSE [notifications-sse.md](./notifications-sse.md). Inbox REST tetap dipakai saat buka app / reconnect. FCM background belum dikirim dari community.
 
 ### List
 
