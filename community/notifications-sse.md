@@ -104,6 +104,9 @@ data: {
 | `join_request` | Owner / admin / moderator | layar join requests `community_id` |
 | `join_approved` | Pemohon | detail community |
 | `join_rejected` | Pemohon | detail community |
+| `community_invite` | Invitee | pending invites / accept |
+| `added_as_admin` | Admin yang ditunjuk saat create | detail community |
+| `added_as_moderator` | Moderator yang ditunjuk saat create | detail community |
 
 Update badge dari `unread_count`. Tampilkan toast dari `notification`.
 

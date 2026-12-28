@@ -96,6 +96,45 @@ Social mengirim `notification` + `data`. Semua nilai `data` string.
 }
 ```
 
+### `community_invite` — ke invitee (create `invite_user_ids` atau `POST .../invites`)
+
+- Title: `Community invite`
+- Body: `<actor> invited you to join <community>`
+
+```json
+{
+  "type": "community_invite",
+  "community_id": "2",
+  "notification_id": "12",
+  "actor_user_id": "7",
+  "actor_name": "Owner",
+  "community_name": "Golden Retriever Lovers"
+}
+```
+
+Tap → `GET /communities/invites` lalu accept (wajib `pet_ids`) / decline.
+
+### `added_as_admin` / `added_as_moderator` — ke user di create body
+
+Admin/moderator saat create **langsung** `active` (bukan pending invite).
+
+- Title: `Added as admin` / `Added as moderator`
+- Body: `<actor> added you as admin of <community>`
+
+```json
+{
+  "type": "added_as_admin",
+  "community_id": "2",
+  "notification_id": "13",
+  "actor_user_id": "7",
+  "actor_name": "Owner",
+  "community_name": "Golden Retriever Lovers",
+  "role": "admin"
+}
+```
+
+Moderator: `"type": "added_as_moderator"`, `"role": "moderator"`.
+
 Payload membawa `community_id` supaya mobile nanti bisa membuka detail community.
 
 ---

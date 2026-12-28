@@ -306,7 +306,8 @@ Search `GET /communities/search` memakai field yang sama di `data.communities`.
 
 `name` + `pet_type` wajib. Creator jadi `owner` `active`. Bukan partnership → `403 partnership required`.  
 `pet_ids` = pet owner yang masuk community (bisa banyak).  
-`invite_user_ids` = Figma **Send Invitations** (bisa kosong / Skip). Hanya owner pet yang sudah **match** dengan pet creator; selain itu `400 can only invite matched users`.
+`admin_user_ids` / `moderator_user_ids` = langsung member `active`; mereka dapat notifikasi `added_as_admin` / `added_as_moderator`.  
+`invite_user_ids` = Figma **Send Invitations** (bisa kosong / Skip). Pending invite + notifikasi `community_invite`. Hanya owner pet yang sudah **match** dengan pet creator; selain itu `400 can only invite matched users`.
 
 ### Join / invite pilih pet (bisa multiple)
 

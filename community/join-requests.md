@@ -270,6 +270,9 @@ Tipe:
 | `join_request` | Owner / admin / moderator community | User baru request join private | Pemohon |
 | `join_approved` | Pemohon | Staff approve | Staff yang approve |
 | `join_rejected` | Pemohon | Staff reject | Staff yang reject |
+| `community_invite` | Invitee | Owner/staff invite (saat create `invite_user_ids` atau `POST .../invites`) | Inviter |
+| `added_as_admin` | User di `admin_user_ids` | Create community; langsung jadi member `admin` `active` | Creator |
+| `added_as_moderator` | User di `moderator_user_ids` | Create community; langsung jadi member `moderator` `active` | Creator |
 
 Foreground: SSE [notifications-sse.md](./notifications-sse.md). Background / app tertutup: FCM [notifications-fcm.md](./notifications-fcm.md). Inbox REST tetap dipakai saat buka app / reconnect.
 
@@ -308,6 +311,8 @@ Tap notifikasi:
 - `join_request` → layar join requests community (`community_id`)
 - `join_approved` → detail community
 - `join_rejected` → detail community (bisa request lagi)
+- `community_invite` → pending invite / accept (`GET /communities/invites`)
+- `added_as_admin` / `added_as_moderator` → detail community (sudah `active`)
 
 ### Mark read
 
