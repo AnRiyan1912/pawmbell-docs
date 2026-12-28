@@ -47,11 +47,17 @@ Hanya place `status=approved`.
   "longitude": 106.8,
   "facilities": "wifi, outdoor",
   "pet_policy": "dogs ok",
-  "photo_url": "https://..."
+  "photo_url": "https://...",
+  "phone": "+6281234567890",
+  "whatsapp": "6281234567890",
+  "maps_url": "https://maps.google.com/?q=-6.2,106.8"
 }
 ```
 
 Status awal: `pending` (butuh admin decide). Upload foto dulu ke social `/uploads` jika perlu.
+
+`whatsapp` / `phone` opsional (E.164 tanpa `+` atau dengan `+`). FE Contact / Booking Figma: `https://wa.me/<whatsapp>?text=...`.  
+`maps_url` opsional; kosong → FE compose Google/Apple Maps dari `latitude`/`longitude`. Tidak ada tabel booking.
 
 ### Detail / favorite / review / report
 

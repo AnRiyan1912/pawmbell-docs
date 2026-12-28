@@ -203,3 +203,4 @@ Token device: `POST /api/v1/devices`. Community background: `POST /api/v1/intern
 - `GET /api/v1/ws/chat` (WebSocket)
 - `GET|POST /api/v1/matches/:id/messages`
 - Internal: introspect, partnership, seller decision, `POST /api/v1/internal/push` (FCM untuk community)
+- Ads / Gold: `GET /entitlements` · `POST /entitlements/gold` (stub IAP, `{ "days": 30 }`) · `POST /ads/reward` `{ "pet_id" }` extra swipes + cooldown. `swipe_quota` candidates/swipe/likes: `plan`, `unlimited`, `bonus_remaining`. Gold = unlimited swipe. Extra swipe dari iklan masuk `bonus_remaining` per pet.
