@@ -2,7 +2,8 @@
 
 Update untuk **private community**: user request join, owner/admin/moderator approve atau reject, dan inbox notifikasi.
 
-Kontrak umum community: [README.md](./README.md).
+Kontrak umum community: [README.md](./README.md).  
+Join/invite wajib pilih pet (bisa multiple) + detail member: [member-pets.md](./member-pets.md).
 
 | | |
 |--|--|
@@ -37,7 +38,7 @@ Invite (staff mengundang user) tetap alur terpisah: [README.md](./README.md) bag
 
 ### Pemohon (user biasa)
 
-1. Discover / detail community private → `POST /communities/:id/join`
+1. Discover / detail community private → picker pet (multi) → `POST /communities/:id/join` `{ "pet_ids" }` — [member-pets.md](./member-pets.md)
 2. Response `membership.status = pending` → tampilkan “Menunggu persetujuan”
 3. Home: `pending_joins` berisi community yang masih pending
 4. Inbox: `GET /communities/notifications` — tunggu `join_approved` atau `join_rejected`
@@ -59,7 +60,7 @@ Invite (staff mengundang user) tetap alur terpisah: [README.md](./README.md) bag
 
 | Method | Path | Siapa | Notes |
 |--------|------|--------|--------|
-| POST | `/communities/:id/join` | User login | Public `active` / private `pending` |
+| POST | `/communities/:id/join` | User login | Body `{ "pet_ids": [1,2] }` wajib. Public `active` / private `pending` |
 | POST | `/communities/:id/leave` | Member / pemohon pending | Owner tidak boleh leave |
 | GET | `/communities/:id` | User login | `membership_status`; `pending_count` hanya staff |
 | GET | `/communities/home` | User login | `pending_joins`, `pending_join_requests`, `unread_notification_count` |
@@ -76,6 +77,10 @@ Invite (staff mengundang user) tetap alur terpisah: [README.md](./README.md) bag
 ## Join private
 
 `POST /api/v1/communities/:id/join`
+
+```json
+{ "pet_ids": [44, 45] }
+```
 
 **200** private:
 
@@ -154,7 +159,10 @@ Selain field lama (`my_communities`, `feed_preview`, `upcoming_events`, `pending
         "name": "Private Cat Club",
         "slug": "private-cat-club",
         "privacy": "private"
-      }
+      },
+      "pets": [
+        { "id": 44, "name": "Max", "species": "Golden Retriever", "photo": "https://..." }
+      ]
     }
   ],
   "unread_notification_count": 1
@@ -192,7 +200,10 @@ Array kosong selalu `[]`, bukan `null`.
         "status": "pending",
         "joined_at": "2026-12-25T07:10:00Z",
         "user": { "user_id": 23, "full_name": "Bimo", "profile_picture_url": "https://..." },
-        "community": { "id": 2, "name": "Private Cat Club", "slug": "private-cat-club" }
+        "community": { "id": 2, "name": "Private Cat Club", "slug": "private-cat-club" },
+        "pets": [
+          { "id": 44, "name": "Max", "species": "Golden Retriever", "photo": "https://..." }
+        ]
       }
     ]
   }
@@ -203,7 +214,7 @@ Array kosong selalu `[]`, bukan `null`.
 
 `GET /api/v1/communities/:id/join-requests`
 
-Bentuk `data.requests` sama. Bukan staff → `403 insufficient permissions`.
+Bentuk `data.requests` sama (termasuk `pets[]` yang dipilih pemohon). Bukan staff → `403 insufficient permissions`.
 
 Staff juga bisa: `GET /api/v1/communities/:id/members?status=pending` → `data.members` (tanpa object `community`). Default members tanpa query = hanya `active`.
 

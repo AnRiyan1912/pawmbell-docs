@@ -9,7 +9,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Social** (`backend-app`) | `:8080` | [social/README.md](./social/README.md) · [social/feed.md](./social/feed.md) | Auth JWT, seller, partnership, media, matching, **pet feed**, chat WebSocket |
 | **Commerce** (`pawmble-commerce`) | `:8081` | [commerce/README.md](./commerce/README.md) | Nearby places, market, cart, checkout, orders |
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
-| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) · [community/notifications-fcm.md](./community/notifications-fcm.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join request private, SSE + FCM notifikasi |
+| **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/member-pets.md](./community/member-pets.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) · [community/notifications-fcm.md](./community/notifications-fcm.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join/invite pilih pet, join request private, SSE + FCM notifikasi |
 
 ## Architecture
 
@@ -86,13 +86,13 @@ Error umum: `401 invalid or expired access token`.
 
 ### Communities
 
-1. `GET /communities/home` / discover / join (private → pending, lihat [community/join-requests.md](./community/join-requests.md))  
+1. `GET /communities/home` / discover / join (pilih pet dulu, bisa multiple — [community/member-pets.md](./community/member-pets.md); private → pending, lihat [community/join-requests.md](./community/join-requests.md))  
 2. Partnership → `POST /communities`  
 3. Composer `POST /posts` + `community_id`  
 4. Events `GET /communities/events` + RSVP  
 5. Open Discussion `GET /posts/:id/discussion`  
 6. Feed + post (upload media dulu ke social `/uploads` jika perlu)  
-7. Invite → `POST /communities/:id/invites` / accept-decline  
+7. Invite → `POST /communities/:id/invites`; accept wajib `{ "pet_ids" }` — [community/member-pets.md](./community/member-pets.md)  
 8. PawTalk group → `POST /communities/:id/pawtalk/groups` + WS `/api/v1/ws/pawtalk`  
 
 ### Social pet feed
@@ -147,6 +147,7 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - Paw Nearby / Market / cart / checkout 1-seller / hold 30 menit  
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
 - Paw Communities MVP + PawTalk group chat (REST + WebSocket)  
+- Community join/invite pilih pet (multiple) + detail member profile + pets ([community/member-pets.md](./community/member-pets.md))  
 - Community private join request + staff approve/reject + inbox notifikasi ([community/join-requests.md](./community/join-requests.md))  
 - Community notification SSE foreground ([community/notifications-sse.md](./community/notifications-sse.md))  
 - Community notification FCM background ([community/notifications-fcm.md](./community/notifications-fcm.md))  
