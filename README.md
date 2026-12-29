@@ -1,6 +1,6 @@
 # Pawmble Mobile Integration Guide
 
-Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing. Paw Kind (handoff mobile): [kind/README.md](./kind/README.md).
+Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing. Paw Kind: [kind/README.md](./kind/README.md). Paw Alert: [alert/README.md](./alert/README.md).
 
 ## Services
 
@@ -11,6 +11,7 @@ Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing
 | **Gateway** (`pawmble-gateway`) | `:8082` | [gateway/README.md](./gateway/README.md) | QRIS Midtrans/DOKU (internal + PG callbacks) |
 | **Community** (`pawmble-community`) | `:8083` | [community/README.md](./community/README.md) · [community/member-pets.md](./community/member-pets.md) · [community/join-requests.md](./community/join-requests.md) · [community/notifications-sse.md](./community/notifications-sse.md) · [community/notifications-fcm.md](./community/notifications-fcm.md) | Communities, members, feed, events, discussion, **PawTalk group chat**, join/invite pilih pet, join request private, SSE + FCM notifikasi |
 | **Kind** (`pawmble-kind`) | `:8084` | [kind/README.md](./kind/README.md) | Paw Kind: stray reports, nearby feed, help, comments, contributions |
+| **Alert** (`pawmble-alert`) | `:8085` | [alert/README.md](./alert/README.md) | Paw Alert: lost/found, nearby, sighting, reunited, contact, chat, meetup, share |
 
 ## Architecture
 
@@ -20,8 +21,11 @@ Mobile ──WS+token────► Social (:8080)/ws/chat  realtime 1-1 match 
 Mobile ──Bearer JWT──► Commerce (:8081)        nearby, market, cart, checkout
 Mobile ──Bearer JWT──► Community (:8083)       communities, posts, events, groups
 Mobile ──Bearer JWT──► Kind (:8084)            stray reports / Paw Kind
+Mobile ──Bearer JWT──► Alert (:8085)           lost/found Paw Alert
 Kind ──internal──────► Social                  introspect + FCM push
 Kind ──read-only─────► Social MySQL            users preview
+Alert ──internal──────► Social                 introspect + FCM push
+Alert ──read-only─────► Social MySQL           users + phone preview
 Mobile ──WS+token────► Community (:8083)/ws/pawtalk  group chat realtime
 Mobile ──SSE─────────► Community (:8083)/sse/notifications  notifikasi foreground
 Mobile ◄──FCM──────── Social (:8080)           push background (token di `/devices`)
@@ -96,6 +100,16 @@ Error umum: `401 invalid or expired access token`.
 4. Help `POST /strays/:id/help` · update status `POST /strays/:id/updates`  
 Detail: [kind/README.md](./kind/README.md).
 
+### Paw Alert
+
+1. Upload foto social `POST /uploads`  
+2. Lost `POST /alerts` `{ "kind": "lost", ... }` · Found `kind: found`  
+3. Home/map `GET /alerts/nearby?lat&lng`  
+4. Sighting `POST /alerts/:id/sightings` · contact `GET /alerts/:id/contact` · reunited `POST /alerts/:id/reunited`  
+5. Chat `POST /alerts/:id/chats` + messages · meetup `POST .../meetups` · share `GET /alerts/:id/share`  
+6. UI Figma (modal meetup, share sheet, bubble chat, empty map) diatur FE — kontrak API sudah lengkap; lihat [alert/README.md](./alert/README.md) bagian **UI di FE**.  
+Detail: [alert/README.md](./alert/README.md).
+
 ### Communities
 
 1. `GET /communities/home` / discover / join (pilih pet dulu, bisa multiple — [community/member-pets.md](./community/member-pets.md); private → pending, lihat [community/join-requests.md](./community/join-requests.md))  
@@ -142,14 +156,15 @@ Detail: [social/feed.md](./social/feed.md).
 | Gateway | `GET :8082/healthz` | `GET :8082/healthz/readiness` |
 | Community | `GET :8083/healthz` | `GET :8083/healthz/readiness` |
 | Kind | `GET :8084/healthz` | `GET :8084/healthz/readiness` |
+| Alert | `GET :8085/healthz` | `GET :8085/healthz/readiness` |
 
 ## Ops env (bukan mobile)
 
 Samakan token antar service — lihat masing-masing service README + `.env.example`.
 
-| Variable | Social | Commerce | Gateway | Community | Kind |
-|----------|--------|----------|---------|-----------|------|
-| `INTERNAL_SERVICE_TOKEN` | introspect / seller / partnership / FCM internal push | call social | — | call social | call social |
+| Variable | Social | Commerce | Gateway | Community | Kind | Alert |
+|----------|--------|----------|---------|-----------|------|-------|
+| `INTERNAL_SERVICE_TOKEN` | introspect / seller / partnership / FCM internal push | call social | — | call social | call social | call social |
 | `FIREBASE_CREDENTIALS_FILE` | service account JSON untuk kirim FCM | — | — | — |
 | `GATEWAY_SERVICE_TOKEN` / `COMMERCE_SERVICE_TOKEN` | — | call gateway + receive mark-paid | mark-paid ke commerce | — |
 
@@ -161,6 +176,7 @@ Samakan token antar service — lihat masing-masing service README + `.env.examp
 - QRIS Midtrans & DOKU + mark-paid amount-safe  
 - Paw Communities MVP + PawTalk group chat (REST + WebSocket)  
 - Paw Kind stray reports (`pawmble-kind` `:8084`, DB `pawmble_kind`) ([kind/README.md](./kind/README.md))
+- Paw Alert lost/found (`pawmble-alert` `:8085`, DB `pawmble_alert`) ([alert/README.md](./alert/README.md))
 - Places WhatsApp / phone / maps_url (commerce)
 - Ads extra-swipe + Gold entitlement (social `swipe_quota`)
 - Community join/invite pilih pet (multiple) + detail member profile + pets ([community/member-pets.md](./community/member-pets.md))  
