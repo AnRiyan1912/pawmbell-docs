@@ -146,13 +146,14 @@ Health: `GET /healthz`
 
 **200** `{ "count", "alerts": [ { ..., "distance_km", "is_owner", "reporter", "sighting_count" } ] }`
 
-`phone` **tidak** ada di list. Ambil lewat `/contact`.
+`phone` **tidak** ada di list nearby.  
+`GET /alerts/:id` (detail) dan `GET /alerts/mine` menyertakan `phone` + `contact_phone` (isi `contact_phone` alert, fallback nomor akun social). Owner juga melihat nomor sendiri di sini. Finder tetap bisa `GET /contact`.
 
 ---
 
 ## Detail / sighting / reunited / contact
 
-`GET /alerts/:id` → `{ "alert", "sightings": [] }`
+`GET /alerts/:id` → `{ "alert": { ..., "phone", "contact_phone", "is_owner", "reporter" }, "sightings": [] }`
 
 `POST /alerts/:id/sightings`
 
