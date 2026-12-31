@@ -1,6 +1,6 @@
 # Pawmble Mobile Integration Guide
 
-Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing. Paw Kind: [kind/README.md](./kind/README.md). Paw Alert: [alert/README.md](./alert/README.md).
+Dokumentasi integrasi mobile per service. Detail API ada di folder masing-masing. Paw Kind: [kind/README.md](./kind/README.md). Paw Alert: [alert/README.md](./alert/README.md). Handoff FE (URL, WS, Alert phone, scan APK): [mobile-fe-handoff.md](./mobile-fe-handoff.md).
 
 ## Services
 
